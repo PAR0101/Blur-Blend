@@ -1,6 +1,6 @@
 # Blur Blend
 
-Live motion blur for OBS Studio. It is [HasteClip Frame Blending](https://github.com/HasteClip/obs-frame-blending)
+Live motion blended frames for OBS Studio. It is [HasteClip Frame Blending](https://github.com/HasteClip/obs-frame-blending)
 with the weighting settings of [blur](https://github.com/f0e/blur) added: more curves, a blur amount, and the
 gaussian and custom-weight controls.
 
@@ -31,26 +31,7 @@ With the defaults (Even, amount 1, Blur gamma off) it behaves exactly as the ori
 - **Brightness, contrast, saturation**: put OBS's own **Color Correction** filter below this one.
 
 ## Install
-
-Easiest, no tools needed: push this folder to a GitHub repository. The **Build** workflow (Actions tab) builds it on
-every push; open the run, download the `obs_blur_blend` artifact, and extract it into
-`C:\ProgramData\obs-studio\plugins\` so you have
-`C:\ProgramData\obs-studio\plugins\obs_blur_blend\bin\64bit\obs_blur_blend.dll`. Restart OBS (30 or later).
-
-Pushing a tag like `v0.1.0` (matching the version in `Cargo.toml`) makes the **Release** workflow publish a zip.
-
 To build it yourself: install [Rust](https://rustup.rs) and run `cargo build --release`; the DLL is
 `target/release/obs_blur_blend.dll`.
-
-## What was tested
-
-- The weighting curves reproduce blur's own Python output for 304 cases, and an equal curve at amount 1 is
-  identical to the original's Even (`cargo test -p capture --lib shutter::`).
-- Blur gamma's shaders compile with Microsoft's HLSL compiler (DXC), and the mixing maths gives blur's own
-  formula to rounding error. If a graphics card can't compile them, the filter blends as light instead and says so
-  in its status line.
-- The whole plugin type-checks for Windows (`cargo check --target x86_64-pc-windows-msvc`).
-- It has **not** been run inside OBS by its author. If something looks off, turn on *Log stats* and open an issue
-  with those log lines.
 
 Licence: GPL-3.0-or-later. See [NOTICE.md](NOTICE.md) for what comes from where.

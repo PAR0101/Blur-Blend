@@ -37,7 +37,7 @@ jobs:
 
       # After the upload, so a failing test never costs you the build.
       - name: Test the weightings
-        run: cargo test --locked -p capture --lib shutter::
+        run: cargo test --locked -p capture --lib shutter
 
       - name: Test the plugin
         run: cargo test --locked

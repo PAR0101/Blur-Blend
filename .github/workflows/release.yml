@@ -30,7 +30,7 @@ jobs:
           version=$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)
           [ "$version" = "$tag" ] || { echo "Cargo.toml says $version, the tag $tag"; exit 1; }
 
-      - run: cargo test --locked -p capture --lib shutter::
+      - run: cargo test --locked -p capture --lib shutter
 
       - run: cargo build --release --locked
 

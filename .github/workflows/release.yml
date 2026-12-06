@@ -1,0 +1,57 @@
+# Release: set the version in Cargo.toml, then push a tag vX.Y.Z with that
+# version. The plugin is built and packed as obs_blur_blend-win.zip, and
+# published as the tag's release. Run by hand (Actions -> Release -> Run
+# workflow) it builds and packs but publishes nothing.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: The tag is the version
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version=$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)
+          [ "$version" = "$tag" ] || { echo "Cargo.toml says $version, the tag $tag"; exit 1; }
+
+      - run: cargo test --locked -p capture --lib shutter::
+
+      - run: cargo build --release --locked
+
+      - name: Pack
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/zip/obs_blur_blend/bin/64bit | Out-Null
+          Copy-Item target/release/obs_blur_blend.dll dist/zip/obs_blur_blend/bin/64bit/
+          Copy-Item LICENSE dist/zip/obs_blur_blend/LICENSE.txt
+          Copy-Item NOTICE.md dist/zip/obs_blur_blend/NOTICE.md
+          Compress-Archive -Path dist/zip/obs_blur_blend -DestinationPath dist/obs_blur_blend-win.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: dist/obs_blur_blend-win.zip
+          if-no-files-found: error
+
+      - name: Publish
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/obs_blur_blend-win.zip --title "Blur Blend ${GITHUB_REF_NAME#v}" --generate-notes

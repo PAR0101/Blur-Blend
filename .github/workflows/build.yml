@@ -1,0 +1,43 @@
+# Build the plugin on every push and keep it on the run: Actions -> the run ->
+# Artifacts -> obs_blur_blend. Extract that zip into
+# C:\ProgramData\obs-studio\plugins\ and restart OBS.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - run: cargo build --release --locked
+
+      - name: Pack
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/obs_blur_blend/bin/64bit | Out-Null
+          Copy-Item target/release/obs_blur_blend.dll dist/obs_blur_blend/bin/64bit/
+          Copy-Item LICENSE dist/obs_blur_blend/LICENSE.txt
+          Copy-Item NOTICE.md dist/obs_blur_blend/NOTICE.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: obs_blur_blend
+          path: dist
+          if-no-files-found: error
+
+      # After the upload, so a failing test never costs you the build.
+      - name: Test the weightings
+        run: cargo test --locked -p capture --lib shutter::
+
+      - name: Test the plugin
+        run: cargo test --locked
